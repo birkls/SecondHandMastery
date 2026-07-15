@@ -62,11 +62,18 @@ export class BrowserManager {
           // Behold OS-sandbox slået til: fjerner "--no-sandbox"-banneret og er
           // mindre bot-mistænkeligt end en usandkasset browser.
           chromiumSandbox: true,
-          args: ['--disable-blink-features=AutomationControlled', '--start-maximized'],
-          // Fjern Playwrights automations-signaler (banner + navigator-flag).
+          args: ['--start-maximized'],
+          // Fjern Playwrights automations-signaler. Vi undgår
+          // --disable-blink-features=AutomationControlled her, fordi det UDLØSER
+          // Chromes "ikke-understøttet kommandolinjeflag"-banner; webdriver
+          // skjules i stedet via init-scriptet nedenfor (ingen banner).
           ignoreDefaultArgs: ['--enable-automation', '--no-sandbox'],
         });
         context.setDefaultTimeout(15_000);
+        // Skjul navigator.webdriver uden det banner-udløsende flag.
+        await context.addInitScript(() => {
+          Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+        });
         context.on('close', () => this.contexts.delete(platform));
         this.contexts.set(platform, context);
         if (attempt !== preferred && preferred !== 'chromium') {

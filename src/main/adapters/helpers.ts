@@ -43,17 +43,27 @@ export class AdapterFieldError extends Error {}
 /** Accepter cookie-banner hvis det dukker op (best effort, blokerer ikke). */
 export async function dismissCookieBanner(page: Page): Promise<void> {
   const candidates = [
+    // Didomi (bruges af bl.a. Gul & Gratis) — mest specifikke først
+    '#didomi-notice-agree-button',
+    'button#didomi-notice-agree-button',
+    'button[aria-label="Accepter alt"]',
+    'button:has-text("Accepter alt")',
+    'button:has-text("Acceptér alt")',
+    // Øvrige CMP'er
     'button:has-text("Accepter alle")',
     'button:has-text("Acceptér alle")',
     'button:has-text("Tillad alle")',
     'button:has-text("Accept all")',
-    'button:has-text("OK")',
     '#onetrust-accept-btn-handler',
     '[data-testid="uc-accept-all-button"]',
     'button[title="Accepter alle"]',
   ];
   const button = await firstVisible(page, candidates, 2500);
-  if (button) await button.click().catch(() => undefined);
+  if (button) {
+    await button.click().catch(() => undefined);
+    // Vent på at overlay'et forsvinder, så efterfølgende tjek ikke rammer det.
+    await page.waitForTimeout(600).catch(() => undefined);
+  }
 }
 
 /** Upload fotos til et <input type=file> (findes evt. skjult bag en knap). */

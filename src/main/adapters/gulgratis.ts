@@ -20,21 +20,19 @@ const META = PLATFORMS.gulgratis;
  * NB: Kalibreres mod det live site ved første kørsel — ret KUN her.
  */
 const SEL = {
+  // Logget IND: headeren viser "Opret annonce" + notifikations-klokke + profil.
   loggedInMarker: [
-    'a[href*="/mine-annoncer"]',
-    'a[href*="/minside"]',
-    'a[href*="/min-side"]',
-    '[data-testid="user-menu"]',
-    'button:has-text("Min side")',
-    'header a[href*="/profil"]',
+    'header button:has-text("Opret annonce")',
+    'header a:has-text("Opret annonce")',
+    'button:has-text("Opret annonce")',
+    'a:has-text("Opret annonce")',
+    'a[href*="mine-annoncer"]',
+    'a[href*="minside"]',
+    'a[href*="min-side"]',
   ],
-  // Forsiden viser "Opret / log ind" når man IKKE er logget ind (se screenshot).
-  loggedOutMarker: [
-    'button:has-text("Opret / log ind")',
-    'a:has-text("Opret / log ind")',
-    'a:has-text("Log ind")',
-    'button:has-text("Log ind")',
-  ],
+  // IKKE logget ind: headeren viser knappen "Opret / log ind" (se screenshot).
+  // Dét er det definitive signal — er den væk, er brugeren logget ind.
+  loggedOutMarker: ['button:has-text("Opret / log ind")', 'a:has-text("Opret / log ind")'],
   // Knap i headeren der åbner login-modalen.
   openLoginButton: [
     'button:has-text("Opret / log ind")',
@@ -72,9 +70,10 @@ export class GulGratisAdapter implements PlatformAdapter {
       await page.goto(META.baseUrl, { waitUntil: 'domcontentloaded' });
     }
     await dismissCookieBanner(page);
-    // Hvis login-knappen findes, er vi IKKE logget ind (mest pålidelige signal).
+    // "Opret / log ind"-knappen findes → IKKE logget ind (mest pålidelige signal).
     if (await firstVisible(page, SEL.loggedOutMarker, 3000)) return false;
-    return (await firstVisible(page, SEL.loggedInMarker, 3000)) !== null;
+    // Bekræft positivt at headeren er indlæst (undgå falsk positiv på tom side).
+    return (await firstVisible(page, SEL.loggedInMarker, 4000)) !== null;
   }
 
   async openLogin(page: Page): Promise<void> {
