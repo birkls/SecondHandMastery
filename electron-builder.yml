@@ -1,0 +1,23 @@
+appId: dk.secondhandmastery.app
+productName: SecondHand Mastery
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+# node:sqlite er indbygget i Node/Electron — ingen native moduler at pakke.
+asarUnpack:
+  - '**/*.node'
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: SecondHand Mastery
