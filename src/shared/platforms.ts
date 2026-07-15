@@ -40,7 +40,9 @@ export const PLATFORMS: Record<PlatformId, PlatformMeta> = {
     requiresMitId: false,
     riskLevel: 'low',
     maxPhotos: 20,
-    loginUrl: 'https://www.guloggratis.dk/login',
+    // Login er en modal på forsiden — der findes ingen selvstændig /login-side
+    // (den giver 404). Adapterens openLogin() åbner modalen.
+    loginUrl: 'https://www.guloggratis.dk/',
     createListingUrl: 'https://www.guloggratis.dk/opret-annonce',
     myListingsUrl: 'https://www.guloggratis.dk/mine-annoncer',
   },
@@ -58,7 +60,7 @@ export const PLATFORMS: Record<PlatformId, PlatformMeta> = {
     requiresMitId: false,
     riskLevel: 'medium',
     maxPhotos: 20,
-    loginUrl: 'https://www.vinted.dk/member/signup/select_type?ref_url=%2F',
+    loginUrl: 'https://www.vinted.dk/',
     createListingUrl: 'https://www.vinted.dk/items/new',
     myListingsUrl: 'https://www.vinted.dk/member/items',
   },

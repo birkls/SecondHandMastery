@@ -37,24 +37,31 @@ export class SessionService {
 
     return this.browser.runExclusive(async () => {
       const page = await this.browser.getPage(platform);
-      this.log.info(platform, `Åbner login — log ind i browservinduet${meta.requiresMitId ? ' (MitID kan være påkrævet)' : ''}`);
-      await page.goto(meta.loginUrl, { waitUntil: 'domcontentloaded' });
+      await page.bringToFront().catch(() => undefined);
+
+      // Er sessionen allerede logget ind (fra en tidligere gang)? Så er vi færdige.
+      if (await adapter.isLoggedIn(page).catch(() => false)) {
+        return this.markLoggedIn(platform, await adapter.readAccountLabel(page).catch(() => null));
+      }
+
+      // Åbn platformens login-flow. Adapteren kan åbne en modal; ellers
+      // navigerer vi til login-URL'en.
+      this.log.info(
+        platform,
+        `Log ind i browservinduet${meta.requiresMitId ? ' (MitID kan være påkrævet — det klarer du én gang)' : ''}. Din session gemmes, så du slipper for at logge ind igen næste gang.`,
+      );
+      if (adapter.openLogin) {
+        await adapter.openLogin(page).catch(() => undefined);
+      } else {
+        await page.goto(meta.loginUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      }
       await page.bringToFront().catch(() => undefined);
 
       const deadline = Date.now() + LOGIN_TIMEOUT_MS;
       while (Date.now() < deadline) {
         if (page.isClosed()) break;
         if (await adapter.isLoggedIn(page).catch(() => false)) {
-          const label = await adapter.readAccountLabel(page).catch(() => null);
-          const info: SessionInfo = {
-            platform,
-            state: 'logged_in',
-            accountLabel: label,
-            lastCheckedAt: new Date().toISOString(),
-          };
-          this.save(info);
-          this.log.info(platform, `Logget ind${label ? ` som ${label}` : ''}`);
-          return info;
+          return this.markLoggedIn(platform, await adapter.readAccountLabel(page).catch(() => null));
         }
         await page.waitForTimeout(3000).catch(() => undefined);
       }
@@ -66,9 +73,21 @@ export class SessionService {
         lastCheckedAt: new Date().toISOString(),
       };
       this.save(info);
-      this.log.warn(platform, 'Login blev ikke fuldført');
+      this.log.warn(platform, 'Login blev ikke fuldført (vinduet blev lukket eller tidsfristen udløb)');
       return info;
     });
+  }
+
+  private markLoggedIn(platform: PlatformId, label: string | null): SessionInfo {
+    const info: SessionInfo = {
+      platform,
+      state: 'logged_in',
+      accountLabel: label,
+      lastCheckedAt: new Date().toISOString(),
+    };
+    this.save(info);
+    this.log.info(platform, `Logget ind${label ? ` som ${label}` : ''}`);
+    return info;
   }
 
   async check(platform: PlatformId): Promise<SessionInfo> {

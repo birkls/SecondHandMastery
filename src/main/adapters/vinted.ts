@@ -56,8 +56,21 @@ export class VintedAdapter implements PlatformAdapter {
       await page.goto(META.baseUrl, { waitUntil: 'domcontentloaded' });
     }
     await dismissCookieBanner(page);
-    if (await firstVisible(page, SEL.loggedInMarker, 5000)) return true;
-    return !(await firstVisible(page, SEL.loggedOutMarker, 2000));
+    if (await firstVisible(page, SEL.loggedOutMarker, 3000)) return false;
+    return (await firstVisible(page, SEL.loggedInMarker, 3000)) !== null;
+  }
+
+  async openLogin(page: Page): Promise<void> {
+    if (!page.url().includes('vinted.dk')) {
+      await page.goto(META.baseUrl, { waitUntil: 'domcontentloaded' });
+    }
+    await dismissCookieBanner(page);
+    const loginButton = await firstVisible(page, SEL.loggedOutMarker, 5000);
+    if (loginButton) {
+      await loginButton.click().catch(() => undefined);
+      // Vinted åbner ofte en auth-modal; giv den et øjeblik.
+      await page.waitForTimeout(1500).catch(() => undefined);
+    }
   }
 
   async readAccountLabel(page: Page): Promise<string | null> {

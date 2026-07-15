@@ -59,8 +59,12 @@ export class BrowserManager {
           viewport: null,
           locale: 'da-DK',
           timezoneId: 'Europe/Copenhagen',
+          // Behold OS-sandbox slået til: fjerner "--no-sandbox"-banneret og er
+          // mindre bot-mistænkeligt end en usandkasset browser.
+          chromiumSandbox: true,
           args: ['--disable-blink-features=AutomationControlled', '--start-maximized'],
-          ignoreDefaultArgs: ['--enable-automation'],
+          // Fjern Playwrights automations-signaler (banner + navigator-flag).
+          ignoreDefaultArgs: ['--enable-automation', '--no-sandbox'],
         });
         context.setDefaultTimeout(15_000);
         context.on('close', () => this.contexts.delete(platform));

@@ -39,6 +39,13 @@ export interface PlatformAdapter {
   /** Er den aktuelle browser-session logget ind? */
   isLoggedIn(page: Page): Promise<boolean>;
 
+  /**
+   * Åbn platformens login-flow (fx klik "Log ind"-knappen der åbner en modal).
+   * Valgfri — hvis udeladt navigeres blot til loginUrl. Skal IKKE selv
+   * indtaste credentials; brugeren logger manuelt ind.
+   */
+  openLogin?(page: Page): Promise<void>;
+
   /** Prøv at aflæse et kontonavn/-label til visning i UI (best effort). */
   readAccountLabel(page: Page): Promise<string | null>;
 

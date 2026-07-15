@@ -23,11 +23,28 @@ const SEL = {
   loggedInMarker: [
     'a[href*="/mine-annoncer"]',
     'a[href*="/minside"]',
+    'a[href*="/min-side"]',
     '[data-testid="user-menu"]',
     'button:has-text("Min side")',
+    'header a[href*="/profil"]',
   ],
-  loggedOutMarker: ['a:has-text("Log ind")', 'button:has-text("Log ind")'],
-  accountLabel: ['[data-testid="user-menu"]', 'a[href*="/minside"]'],
+  // Forsiden viser "Opret / log ind" når man IKKE er logget ind (se screenshot).
+  loggedOutMarker: [
+    'button:has-text("Opret / log ind")',
+    'a:has-text("Opret / log ind")',
+    'a:has-text("Log ind")',
+    'button:has-text("Log ind")',
+  ],
+  // Knap i headeren der åbner login-modalen.
+  openLoginButton: [
+    'button:has-text("Opret / log ind")',
+    'a:has-text("Opret / log ind")',
+    'header button:has-text("Log ind")',
+    'header a:has-text("Log ind")',
+  ],
+  // Selve modalens felter — bekræfter at login-flowet er åbnet.
+  loginModal: ['input[type="email"]', 'input[placeholder*="mail" i]', 'text=/Indtast din e-mailadresse/i'],
+  accountLabel: ['[data-testid="user-menu"]', 'a[href*="/minside"]', 'a[href*="/mine-annoncer"]'],
 
   title: ['input[name="headline"]', 'input[name="title"]', 'input#headline', 'input[placeholder*="verskrift"]'],
   description: ['textarea[name="description"]', 'textarea#description', 'textarea[placeholder*="eskriv"]'],
@@ -51,12 +68,27 @@ export class GulGratisAdapter implements PlatformAdapter {
   readonly id = META.id;
 
   async isLoggedIn(page: Page): Promise<boolean> {
+    if (!page.url().includes('guloggratis.dk') || page.url().includes('/login')) {
+      await page.goto(META.baseUrl, { waitUntil: 'domcontentloaded' });
+    }
+    await dismissCookieBanner(page);
+    // Hvis login-knappen findes, er vi IKKE logget ind (mest pålidelige signal).
+    if (await firstVisible(page, SEL.loggedOutMarker, 3000)) return false;
+    return (await firstVisible(page, SEL.loggedInMarker, 3000)) !== null;
+  }
+
+  async openLogin(page: Page): Promise<void> {
     if (!page.url().includes('guloggratis.dk')) {
       await page.goto(META.baseUrl, { waitUntil: 'domcontentloaded' });
     }
     await dismissCookieBanner(page);
-    if (await firstVisible(page, SEL.loggedInMarker, 5000)) return true;
-    return !(await firstVisible(page, SEL.loggedOutMarker, 2000));
+    // Allerede åben modal? Gør ingenting.
+    if (await firstVisible(page, SEL.loginModal, 1500)) return;
+    const button = await firstVisible(page, SEL.openLoginButton, 5000);
+    if (button) {
+      await button.click().catch(() => undefined);
+      await firstVisible(page, SEL.loginModal, 4000);
+    }
   }
 
   async readAccountLabel(page: Page): Promise<string | null> {
